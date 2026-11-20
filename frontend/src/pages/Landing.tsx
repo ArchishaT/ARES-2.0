@@ -96,7 +96,7 @@ export function Landing({ onEnter }: LandingProps) {
           <div className="h-4 w-4" style={{ background: "var(--color-status-nav)", clipPath: "polygon(50% 0%, 0% 100%, 100% 100%)" }} />
         </div>
         <h1 className="text-5xl font-bold tracking-[0.2em]" style={{ color: "var(--color-text-primary)" }}>
-          AEGIS
+          ARES
         </h1>
         <div className="mt-3 text-xs font-medium uppercase tracking-[0.35em]" style={{ color: "var(--color-status-nav)" }}>
           Autonomous Robotics Command System
