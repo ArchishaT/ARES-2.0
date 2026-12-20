@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { LogEntry, RobotTelemetry, SensorFrame, WSFrame } from "../types";
 import { BASE_URL } from "../services/api";
 
-const WS_URL = (import.meta.env.VITE_WS_URL as string | undefined) ?? BASE_URL.replace(/^http/, "ws").replace(/\/api$/, "") + "/ws/telemetry";
+const WS_URL = (import.meta.env.VITE_WS_URL as string | undefined) ?? BASE_URL.replace(/^http/, "ws").replace(/\/api\/?$/, "") + "/ws/telemetry";
 
 export interface TelemetryStreamState {
   connected: boolean;
@@ -49,6 +49,7 @@ export function useTelemetryStream(): TelemetryStreamState {
         if (frame.type === "init") {
           setTelemetry(frame.telemetry);
           setLogs(frame.logs);
+          seenLogKeys.current = new Set(frame.logs.map((l) => `${l.timestamp}-${l.source}-${l.message}`));
           return;
         }
         setTelemetry(frame.telemetry);
