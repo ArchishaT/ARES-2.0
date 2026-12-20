@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import time
 from typing import Set
 
 from fastapi import WebSocket, WebSocketDisconnect
 
 from simulation.engine import MissionEngine, TICK_DT
+
+logger = logging.getLogger("uvicorn.error")
 
 
 class ConnectionManager:
@@ -36,7 +39,9 @@ class ConnectionManager:
         t0 = time.perf_counter()
         message = json.dumps(payload)
         dead = []
-        for ws in self.active:
+        # Iterate over a snapshot: clients can connect or disconnect while we
+        # await a send, and mutating the set mid-iteration raises RuntimeError.
+        for ws in list(self.active):
             try:
                 await ws.send_text(message)
             except Exception:
@@ -54,16 +59,20 @@ async def run_simulation_loop(engine: MissionEngine) -> None:
     telemetry frame to every connected client."""
     while True:
         loop_start = time.perf_counter()
-        engine.tick()
+        try:
+            engine.tick()
 
-        frame = {
-            "type": "telemetry",
-            "sim_time_s": round(engine.sim_time_s, 2),
-            "telemetry": engine.telemetry(),
-            "sensors": engine.sensor_frame(),
-            "logs": engine.recent_logs(limit=5),
-        }
-        await manager.broadcast(frame)
+            frame = {
+                "type": "telemetry",
+                "sim_time_s": round(engine.sim_time_s, 2),
+                "telemetry": engine.telemetry(),
+                "sensors": engine.sensor_frame(),
+                "logs": engine.recent_logs(limit=5),
+            }
+            await manager.broadcast(frame)
+        except Exception:
+            # One bad tick must not silently end the stream for everyone.
+            logger.exception("Simulation tick failed; continuing.")
 
         elapsed = time.perf_counter() - loop_start
         await asyncio.sleep(max(0.0, TICK_DT - elapsed))
